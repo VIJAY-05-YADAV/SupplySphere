@@ -1,0 +1,59 @@
+name: supplysphere
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: supplysphere
+      POSTGRES_USER: supplysphere
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-supply_dev_password}
+    ports: ["5432:5432"]
+    volumes: ["pgdata:/var/lib/postgresql/data", "./services/api/db/schema.sql:/docker-entrypoint-initdb.d/001-schema.sql:ro"]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U supplysphere -d supplysphere"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+  redis:
+    image: redis:7-alpine
+    ports: ["6379:6379"]
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+  api:
+    build: ./services/api
+    environment:
+      PORT: 4000
+      DATABASE_URL: postgres://supplysphere:${POSTGRES_PASSWORD:-supply_dev_password}@postgres:5432/supplysphere
+      REDIS_URL: redis://redis:6379
+      JWT_SECRET: ${JWT_SECRET:-local_only_change_this_secret_please_123456789}
+      PYTHON_SERVICE_URL: http://planning:8000
+      CORS_ORIGIN: http://localhost:3000
+    ports: ["4000:4000"]
+    depends_on:
+      postgres: {condition: service_healthy}
+      redis: {condition: service_healthy}
+      planning: {condition: service_healthy}
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://localhost:4000/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+  planning:
+    build: ./services/planning
+    ports: ["8000:8000"]
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/health')"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+  web:
+    build: ./apps/web
+    environment:
+      NEXT_PUBLIC_API_URL: http://localhost:4000/api/v1
+    ports: ["3000:3000"]
+    depends_on:
+      api: {condition: service_healthy}
+volumes:
+  pgdata:

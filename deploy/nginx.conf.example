@@ -1,0 +1,8 @@
+# Example reverse proxy only. Configure TLS certificates and security headers
+# with your chosen certificate manager before exposing this host publicly.
+server {
+  listen 80;
+  server_name supplysphere.example.com;
+  location / { proxy_pass http://web:3000; proxy_set_header Host $host; proxy_set_header X-Forwarded-Proto $scheme; proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for; }
+  location /api/ { proxy_pass http://api:4000/api/; proxy_set_header Host $host; proxy_set_header X-Request-ID $request_id; }
+}

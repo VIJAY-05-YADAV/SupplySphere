@@ -1,0 +1,88 @@
+openapi: 3.0.3
+info:
+  title: SupplySphere Business API
+  version: 1.0.0
+  description: Express business API. All /api/v1 routes except login require a Bearer JWT.
+servers:
+  - url: http://localhost:4000/api/v1
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+  schemas:
+    Error:
+      type: object
+      properties:
+        error:
+          type: object
+          properties:
+            code: {type: string}
+            message: {type: string}
+        requestId: {type: string}
+security:
+  - bearerAuth: []
+paths:
+  /auth/login:
+    post:
+      security: []
+      summary: Authenticate a user and issue a JWT
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [email, password]
+              properties:
+                email: {type: string, format: email}
+                password: {type: string}
+      responses:
+        '200': {description: JWT and user profile}
+        '401': {description: Invalid credentials}
+  /auth/me:
+    get:
+      summary: Current authenticated user
+      responses:
+        '200': {description: User profile}
+  /dashboard:
+    get:
+      summary: Operational KPI summary and recent activity
+      responses:
+        '200': {description: Dashboard metrics}
+  /suppliers:
+    get: {summary: List suppliers, responses: {'200': {description: Supplier page}}}
+    post: {summary: Create supplier, responses: {'201': {description: Supplier created}}}
+  /purchaseOrders:
+    get: {summary: List purchase orders, responses: {'200': {description: Purchase order page}}}
+    post: {summary: Create purchase order, responses: {'201': {description: Purchase order created}}}
+  /purchase-orders/{id}/receive:
+    post:
+      summary: Receive ordered material; requires an idempotency key and warehouse
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: {type: string, format: uuid}
+      responses:
+        '201': {description: Receipt committed}
+        '409': {description: Duplicate or invalid receipt / over-receipt}
+  /inventory:
+    get: {summary: Current stock projection, responses: {'200': {description: Inventory rows}}}
+  /ledger:
+    get: {summary: Immutable inventory movement history, responses: {'200': {description: Ledger rows}}}
+  /work-orders/{id}/reserve:
+    post: {summary: Reserve BOM components atomically, responses: {'200': {description: Reservation completed}, '409': {description: Insufficient stock or invalid state}}}
+  /work-orders/{id}/release:
+    post: {summary: Release reserved work order, responses: {'200': {description: Work order released}}}
+  /work-orders/{id}/complete:
+    post: {summary: Consume reserved material and create a production batch, responses: {'201': {description: Batch created}}}
+  /batches/{id}/inspect:
+    post: {summary: Record quality inspection and release finished goods on pass, responses: {'201': {description: Inspection recorded}}}
+  /dispatches/{id}/dispatch:
+    post: {summary: Dispatch a quality-passed batch, responses: {'200': {description: Dispatch completed}}}
+  /planning/mrp:
+    post: {summary: Calculate material requirements, responses: {'200': {description: MRP result}}}
+  /analytics/{report}:
+    get: {summary: Supplier, inventory aging, yield, fulfillment or downtime report, responses: {'200': {description: Analytics report}}}

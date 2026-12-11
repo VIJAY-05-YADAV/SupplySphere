@@ -1,0 +1,10 @@
+{
+  "info": {"name":"SupplySphere API","schema":"https://schema.getpostman.com/json/collection/v2.1.0/collection.json"},
+  "variable":[{"key":"baseUrl","value":"http://localhost:4000/api/v1"},{"key":"token","value":""}],
+  "item":[
+    {"name":"Authentication","item":[{"name":"Login admin","request":{"method":"POST","header":[{"key":"Content-Type","value":"application/json"}],"body":{"mode":"raw","raw":"{\"email\":\"admin@supplysphere.local\",\"password\":\"Supply@123\"}"},"url":"{{baseUrl}}/auth/login"},"event":[{"listen":"test","script":{"type":"text/javascript","exec":["const b=pm.response.json(); if(b.data?.token) pm.collectionVariables.set('token',b.data.token);"]}}]}]},
+    {"name":"Dashboard","request":{"method":"GET","header":[{"key":"Authorization","value":"Bearer {{token}}"}],"url":"{{baseUrl}}/dashboard"}},
+    {"name":"Inventory","request":{"method":"GET","header":[{"key":"Authorization","value":"Bearer {{token}}"}],"url":"{{baseUrl}}/inventory"}},
+    {"name":"MRP","request":{"method":"POST","header":[{"key":"Authorization","value":"Bearer {{token}}"},{"key":"Content-Type","value":"application/json"}],"body":{"mode":"raw","raw":"{\"product_sku\":\"FG-PUMP\",\"planned_quantity\":50,\"materials\":[{\"sku\":\"RM-STEEL\",\"per_unit\":2,\"on_hand\":1200,\"reserved\":100},{\"sku\":\"RM-BOLT\",\"per_unit\":4,\"on_hand\":6000,\"reserved\":300}]}"},"url":"{{baseUrl}}/planning/mrp"}}
+  ]
+}
